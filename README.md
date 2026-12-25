@@ -8,6 +8,8 @@ Grounded Q&A and automated anomaly diagnostics over blockchain-anchored product 
 - `src/diagnostics.py` reports missing attestations, malformed SHA-256 fingerprints, and unanchored transactions as JSON. It exits with status `1` when anomalies are found.
 - `src/receipt.py` creates SHA-256 verification receipts that bind a query, matched batch evidence, the grounded answer, and a UTC timestamp. `verify_receipt()` detects changes to any bound content.
 - `src/ingest.py` validates incoming sensor batch JSON, computes a canonical SHA-256 fingerprint of `sensor_readings`, appends the resulting `VERIFIED` record to a JSON ledger, and can export a Markdown audit summary. It preserves a supplied transaction hash and leaves `tx_hash` empty when none is provided; ingestion does not create a blockchain anchor.
+- `src/audit_exporter.py` combines pipeline diagnostics, verified batch summaries, and receipt verification into JSON or Markdown compliance reports.
+- `src/cli.py` provides the unified `query`, `diagnose`, `ingest`, and `export` command entry point.
 - The package and tests use only the Python standard library.
 
 ## CLI usage
@@ -15,6 +17,17 @@ Grounded Q&A and automated anomaly diagnostics over blockchain-anchored product 
 Run these commands from the repository root:
 
 ```powershell
+python -m src.cli --help
+python -m src.cli query --help
+python -m src.cli diagnose --help
+python -m src.cli ingest --help
+python -m src.cli export --help
+python -m src.cli query "Where is BATCH-2026-001 from?"
+python -m src.cli query --receipt-out receipts.json "Where is BATCH-2026-001 from?"
+python -m src.cli diagnose --data data/sample_batches.json
+python -m src.cli ingest data/incoming_batch.json --ledger data/batch_ledger.json --audit reports/ingest.md
+python -m src.cli export --ledger data/batch_ledger.json --receipts receipts.json --format json --output reports/compliance.json
+python -m src.cli export --ledger data/batch_ledger.json --receipts receipts.json --format md --output reports/compliance.md
 python -m src.query_agent "Where is BATCH-2026-001 from?"
 python -m src.query_agent "What sustainability claim applies to BATCH-2026-001?"
 python -m src.query_agent "Look up BATCH-2026-002"
@@ -26,6 +39,8 @@ python -m src.diagnostics
 python -m src.diagnostics --data data/sample_batches.json
 python -m unittest discover -s tests -v
 ```
+
+The unified exporter accepts a JSON ledger and optional receipt file. It reports diagnostic anomalies, verified batch fields, and each receipt's validity. An overall compliance result passes only when diagnostics are healthy and a supplied receipt file contains exclusively valid receipts.
 
 The query CLI exits `0` for an evidence-backed answer and `1` for `NO_EVIDENCE`. Diagnostics exits `0` for a healthy dataset and `1` when it finds anomalies.
 
