@@ -4,8 +4,12 @@ import argparse
 import json
 from pathlib import Path
 
+from .receipt import create_receipt
+
 
 DEFAULT_DATA = Path(__file__).resolve().parent.parent / "data" / "sample_batches.json"
+
+
 def _find_batch_id(query):
     """Find a batch token without relying on optional parsing packages."""
     folded = query.casefold()
@@ -85,12 +89,19 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Query verified provenance batch evidence")
     parser.add_argument("query", help="Plain-language origin, sustainability, or batch lookup question")
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA, help="Path to batch JSON data")
+    parser.add_argument("--receipt-out", type=Path, help="Write verification receipts as JSON to this path")
     args = parser.parse_args(argv)
     try:
         result = answer_query(args.query, data_path=args.data)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2, ensure_ascii=False))
+    if args.receipt_out:
+        receipts = [create_receipt(result["query"], answer) for answer in result["answers"]]
+        try:
+            args.receipt_out.write_text(json.dumps(receipts, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        except OSError as exc:
+            parser.error(str(exc))
     return 0 if result["status"] == "OK" else 1
 
 
